@@ -23,6 +23,7 @@ exports.handler=async event=>{
   if(ds.length!==1||ds[0].status!=='Delivered'||!ds[0].caq_completion_reference||!ds[0].caq_completed_by)return json(409,{error:'Delivery must be completed before invoicing'});
   const amount=Math.round(Number(b.estimated_price)*100);
   if(!Number.isSafeInteger(amount)||amount<=0)return json(409,{error:'Invalid agreed price'});
+  if(!/^[sr]k_live_/.test(process.env.STRIPE_SECRET_KEY||'')||!/^whsec_.+/.test(process.env.STRIPE_WEBHOOK_SECRET||''))return json(503,{error:'Live Stripe invoicing is not configured.'});
   const stripe=require('stripe')(process.env.STRIPE_SECRET_KEY);
   const key='caq-'+id;
   let invoice;

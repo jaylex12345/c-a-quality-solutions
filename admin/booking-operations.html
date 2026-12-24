@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking Operations | C&A Quality Solutions</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/.netlify/functions/public-supabase-config"></script><style>
 *{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;background:#f4f6fa;color:#17273b}header{background:#061f45;color:white;padding:24px}header h1{margin:0;font-size:25px}main{max-width:1100px;margin:auto;padding:24px}button,a{cursor:pointer}button{border:0;border-radius:8px;padding:10px 14px;background:#061f45;color:white;font:inherit}button:disabled{opacity:.5}article{background:white;border:1px solid #dadfe8;border-radius:12px;margin:12px 0;padding:18px}article h2{font-size:18px;margin:0 0 8px}article p{line-height:1.5;overflow-wrap:anywhere;margin:8px 0}.actions{display:flex;flex-wrap:wrap;gap:10px}.muted{color:#536477}a{color:#061f45}#message{white-space:pre-wrap}
-</style></head><body><header><h1>C&A Quality Solutions — Booking Operations</h1></header><main><p class="muted">Owner-only review. Confirm delivery evidence before sending an invoice. Manual quotes require a separate agreed price.</p><p><a href="/login.html">Owner sign-in</a> · <button id="refresh">Refresh bookings</button> · <button id="logout">Sign out</button></p><p id="message" role="status"></p><section id="rows"></section></main><script>
+</style></head><body><header><h1>C&A Quality Solutions — Booking Operations</h1></header><main><p class="muted">Owner-only review. Confirm delivery evidence before sending an invoice. Record a customer-approved quote before dispatch. Stripe invoices are sent only after verified delivery.</p><p><a href="/login.html">Owner sign-in</a> · <button id="refresh">Refresh bookings</button> · <button id="integrations">Check Stripe readiness</button> · <button id="logout">Sign out</button></p><p id="message" role="status"></p><section id="rows"></section></main><script>
 const client=supabase.createClient(window.CAQ_SUPABASE_URL,'sb_publishable_2PBI8u5Ja8mptMnFndFgNg_OCdabfqR');
 const msg=document.getElementById('message'),rows=document.getElementById('rows');
 async function call(endpoint,payload){const {data}=await client.auth.getSession();if(!data.session)throw Error('Sign in using your authorized owner account.');const r=await fetch('/.netlify/functions/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
@@ -13,10 +13,31 @@ async function load(){msg.textContent='Loading…';try{const data=await call('bo
  add(card,'p',b.estimated_price==null?'Manual quote required':'Agreed estimate: $'+Number(b.estimated_price).toFixed(2));
  add(card,'p','Booking: '+b.booking_status+' | Delivery: '+(b.delivery_status||'Not created')+' | Payment: '+b.payment_status+' | Invoice: '+(b.invoice_status||'—'));
  if(b.notes)add(card,'p',b.notes);
+ if(b.caq_quote_approved_at)add(card,'p','Quote accepted: '+b.caq_quote_acceptance_reference+' · '+b.caq_quote_approved_at);
  const buttons=add(card,'div','');buttons.className='actions';
- if(b.estimated_price!=null&&!b.delivery_status&&b.booking_status==='Pending Dispatch')action(buttons,'Approve for dispatch',async()=>{if(confirm('Approve this booking for dispatch?'))await call('booking-operations',{action:'promote',bookingId:b.id});});
+ if(b.source==='website_quote'&&b.booking_status==='Quote Review')action(buttons,'Record accepted quote',async()=>{
+ const raw=prompt('Enter the total USD amount the customer agreed to (no currency symbol).');
+ if(raw===null)return;
+ if(!/^\d{1,5}(?:\.\d{1,2})?$/.test(raw.trim()))throw Error('Enter a valid USD amount.');
+ const cents=Math.round(Number(raw)*100);
+ if(cents<1||cents>5000000)throw Error('Quote must be between $0.01 and $50,000.');
+ const reference=prompt('Enter a reference to the customer’s written price acceptance (email date or agreement ID).');
+ if(reference===null)return;
+ if(reference.trim().length<8||reference.trim().length>500)throw Error('Record a clear acceptance reference (8–500 characters).');
+ if(confirm('Confirm the customer agreed to $'+(cents/100).toFixed(2)+' before work begins? No invoice or payment is created now.'))await call('booking-operations',{action:'record_quote',bookingId:b.id,amountCents:cents,reference,customerAccepted:true});
+ });
+ if(b.source==='website_pay_after'&&b.estimated_price!=null&&!b.delivery_status&&b.booking_status==='Pending Dispatch')action(buttons,'Approve for dispatch',async()=>{if(confirm('Approve this booking for dispatch?'))await call('booking-operations',{action:'promote',bookingId:b.id});});
  if(b.delivery_status&&b.delivery_status!=='Delivered'&&b.delivery_status!=='Cancelled')action(buttons,'Record verified delivery',async()=>{const proof=prompt('Enter proof-of-delivery reference, after confirming the work was completed.');if(proof&&proof.trim().length>=8)await call('booking-operations',{action:'complete',bookingId:b.id,proof});});
- if(b.delivery_status==='Delivered'&&b.payment_status!=='Paid'&&b.invoice_status!=='sent')action(buttons,'Send Stripe invoice',async()=>{if(confirm('Send the customer a payable invoice for $'+Number(b.estimated_price).toFixed(2)+'?'))await call('send-delivery-invoice',{bookingId:b.id});});
+ if(b.source==='website_pay_after'&&b.delivery_status==='Delivered'&&b.payment_status!=='Paid'&&b.invoice_status!=='sent')action(buttons,'Send Stripe invoice',async()=>{if(confirm('Send the customer a payable invoice for $'+Number(b.estimated_price).toFixed(2)+'?'))await call('send-delivery-invoice',{bookingId:b.id});});
  }msg.textContent=data.rows.length?data.rows.length+' recent requests':'No requests found.';}catch(e){rows.replaceChildren();msg.textContent=e.message;}}
+document.getElementById('integrations').onclick=async()=>{const btn=document.getElementById('integrations');btn.disabled=true;msg.textContent='Checking configuration without creating invoices…';try{const {checks:c}=await call('booking-operations',{action:'check_integrations'});msg.textContent=[
+ 'Live Stripe API: '+(c.liveKey?'PASS':'NOT VERIFIED'),
+ 'Invoice read access: '+(c.invoiceRead?'PASS':'NOT VERIFIED'),
+ 'Live invoice.paid webhook endpoint: '+(c.webhookEndpoint?'PASS':'NOT VERIFIED'),
+ 'Webhook secret present (not signature-tested): '+(c.webhookSecretPresent?'YES':'NO'),
+ 'Email configured (not delivery-tested): '+(c.emailConfigured?'YES':'NO'),
+ 'Manual-only quotes: '+(c.manualOnly?'ON':'OFF'),
+ 'Bookings: '+(c.bookingEnabled?'ON':'OFF')+' | Invoicing: '+(c.invoicingEnabled?'ON':'OFF')
+ ].join('\n');}catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}};
 document.getElementById('refresh').onclick=load;document.getElementById('logout').onclick=async()=>{rows.replaceChildren();await client.auth.signOut();window.location.replace('/login.html');};client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){rows.replaceChildren();msg.textContent='Signed out.';}});load();
 </script></body></html>
