@@ -7,6 +7,7 @@ const db=async(path,method='GET',body,token)=>{
 };
 exports.handler=async event=>{
  if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed'});
+ if(process.env.INVOICING_ENABLED!=='true')return json(503,{error:'Invoicing is disabled during release verification'});
  const token=(event.headers?.authorization||event.headers?.Authorization||'').match(/^Bearer (.+)$/i)?.[1];
  if(!token)return json(401,{error:'Sign in required'});
  try{

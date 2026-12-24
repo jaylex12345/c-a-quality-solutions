@@ -20,16 +20,18 @@ https://www.caqualitysolutions.com/* https://caqualitysolutions.com/:splat 301!
 /driver-profile.html /driver/profile.html 301
 /login /login.html 301
 /admin-reset-password /admin-reset-password.html 301
-/admin /admin/dashboard.html 301
+/admin /admin/booking-operations.html 302!
 /dispatcher /admin/dispatcher.html 301
 /customer-invoices.html /customer/invoices.html 301
 /customer-profile.html /customer/profile.html 301
-/admin.html /admin/dashboard.html 301
+/admin.html /admin/booking-operations.html 302!
 /dispatcher.html /admin/dispatcher.html 301
-/admin/login.html /login.html 301
+/admin/login.html /login.html 302!
 /customers.html /admin/customers.html 301
 /employees.html /admin/employees.html 301
 /invoices.html /admin/invoices.html 301
 /payroll.html /admin/payroll.html 301
 /reports.html /admin/reports.html 301
 /settings.html /admin/settings.html 301
+
+/admin/dashboard.html /admin/booking-operations.html 302!

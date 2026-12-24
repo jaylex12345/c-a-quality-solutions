@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -49,7 +49,7 @@ function isOwnerAdminEmail(email){
 
 async function login(){
 	const email = document.getElementById("email").value.trim().toLowerCase();
-	const password = document.getElementById("password").value.trim();
+	const password = document.getElementById("password").value;
   const msg = document.getElementById("msg");
   if(!email || !password){
     msg.innerText = "Enter email and password.";
@@ -73,7 +73,7 @@ async function login(){
     return;
   }
 
-  window.location.href = "/admin.html";
+  window.location.href = "/admin/booking-operations.html";
 }
 </script>
 </body>
