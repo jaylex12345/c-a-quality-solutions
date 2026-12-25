@@ -1,211 +1,31 @@
-﻿<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Customer Invoices | C&A Quality Solutions LLC</title>
-<link rel="stylesheet" href="/assets/css/style.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/.netlify/functions/public-supabase-config"></script>
-  <meta name="description" content="Official customer invoices page for C&A Quality Solutions LLC operations and customer support.">
-  <link rel="canonical" href="https://caqualitysolutions.com/customer/invoices.html">
-  <meta name="robots" content="noindex, follow">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Customer Invoices | C&A Quality Solutions LLC">
-  <meta property="og:description" content="Official customer invoices page for C&A Quality Solutions LLC operations and customer support.">
-  <meta property="og:url" content="https://caqualitysolutions.com/customer/invoices.html">
-  <meta property="og:image" content="https://caqualitysolutions.com/assets/images/logo.jpeg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Customer Invoices | C&A Quality Solutions LLC">
-  <meta name="twitter:description" content="Official customer invoices page for C&A Quality Solutions LLC operations and customer support.">
-  <meta name="twitter:image" content="https://caqualitysolutions.com/assets/images/logo.jpeg">
-  <link rel="icon" type="image/jpeg" href="/assets/images/logo.jpeg">
-  <style>
-    *{box-sizing:border-box}
-    body{margin:0;font-family:Arial,sans-serif;background:#f4f7fb;color:#071b33}
-    .header{background:linear-gradient(135deg,#061b3a,#0b2d52);color:#fff;padding:20px;text-align:center}
-    .nav{background:#08213f;padding:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-    .nav a,.nav button{color:#fff;text-decoration:none;font-weight:bold;background:transparent;border:1px solid rgba(255,255,255,.35);padding:10px 14px;border-radius:10px;cursor:pointer}
-    .container{max-width:1200px;margin:24px auto;padding:0 16px}
-    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-    .card{background:#fff;border-radius:14px;padding:18px;box-shadow:0 8px 20px rgba(0,0,0,.08)}
-    .kpi{font-size:30px;font-weight:bold;color:#d9b431;margin:8px 0 0}
-    .table-wrap{overflow:auto}
-    table{width:100%;border-collapse:collapse}
-    th{background:#061b3a;color:#fff;padding:10px;text-align:left;white-space:nowrap}
-    td{padding:10px;border-bottom:1px solid #e5e7eb;vertical-align:top}
-    .status{display:inline-block;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:bold}
-    .status.pending{background:#fee2e2;color:#991b1b}
-    .status.progress{background:#fef3c7;color:#92400e}
-    .status.done{background:#dcfce7;color:#166534}
-    .btn{background:#0b2d52;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:bold;text-decoration:none;display:inline-block}
-    @media(max-width:900px){.grid{grid-template-columns:1fr}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Customer portal | C&amp;A Quality Solutions</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Arial,sans-serif;color:#16324b;background:#f4f7fb}header{background:#0b416e;color:#fff;padding:26px 20px}header>div{max-width:1000px;margin:auto}header h1{margin:0 0 12px;font-size:30px}nav{display:flex;gap:20px;flex-wrap:wrap}nav a{color:#fff;font-weight:bold}main{max-width:1000px;margin:32px auto;padding:0 20px}section{background:white;border:1px solid #dce4ed;border-radius:12px;padding:24px;margin-bottom:20px}h2{margin-top:0}label{display:block;font-weight:bold;margin-bottom:8px}input,button{font:inherit;border-radius:7px;padding:12px}input{border:1px solid #9eafbf;width:100%;max-width:480px;margin-bottom:12px}button{background:#0b416e;color:white;border:0;font-weight:bold;cursor:pointer}button:disabled{opacity:.55}button.secondary{background:#e7eef4;color:#0b416e}a{color:#0b416e}p{margin:10px 0}#message{min-height:1.5em;color:#8a3718}#message:empty{display:none}.rows{overflow:auto}table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;border-bottom:1px solid #dce4ed;padding:12px 8px;vertical-align:top}th{background:#f4f7fb}td:first-child{overflow-wrap:anywhere;max-width:240px}footer{text-align:center;color:#53697b;padding:12px 20px 32px}.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}[hidden]{display:none!important}
+</style>
+<script src="/assets/js/customer-portal.js" defer></script>
 </head>
 <body>
-  <div class="header">
-    <h1>Invoices & Receipts</h1>
-    <p>Customer billing history and paid receipts</p>
-  </div>
-  <div class="nav">
-    <a href="/customer-dashboard.html">Dashboard</a>
-    <a href="/customer/profile.html">Profile</a>
-    <a href="/customer/booking.html">Book Service</a>
-    <a href="/customer/tracking.html">Track Package</a>
-    <button onclick="logout()">Logout</button>
-  </div>
-
-  <main class="container">
-    <div class="grid">
-      <div class="card"><h3>Total Invoices</h3><div id="invoiceTotal" class="kpi">0</div></div>
-      <div class="card"><h3>Paid</h3><div id="invoicePaid" class="kpi">0</div></div>
-      <div class="card"><h3>Outstanding</h3><div id="invoiceOutstanding" class="kpi">0</div></div>
-    </div>
-
-    <div class="card" style="margin-top:16px;">
-      <h3>Invoice Records</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Invoice</th>
-              <th>Tracking</th>
-              <th>Status</th>
-              <th>Amount</th>
-              <th>Date</th>
-              <th>Receipt</th>
-            </tr>
-          </thead>
-          <tbody id="invoiceRows"><tr><td colspan="6">Loading invoices...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:16px;">
-      <h3>Delivery History</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Tracking</th>
-              <th>Status</th>
-              <th>Pickup</th>
-              <th>Drop-off</th>
-              <th>Delivered</th>
-              <th>POD</th>
-            </tr>
-          </thead>
-          <tbody id="deliveryRows"><tr><td colspan="6">Loading deliveries...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  </main>
-
-<script>
-const supabaseUrl = "" + (window.CAQ_SUPABASE_URL || "") + "";
-const supabaseKey='sb_publishable_2PBI8u5Ja8mptMnFndFgNg_OCdabfqR';
-const supabaseClient=supabase.createClient(supabaseUrl,supabaseKey);
-
-const customerId=localStorage.getItem('customer_id');
-const customerEmail=localStorage.getItem('customer_email');
-const customerName=localStorage.getItem('customer_name');
-const role=localStorage.getItem('role');
-
-if(role !== 'customer' || !customerEmail){
-  window.location.href='/customer-login.html';
-}
-
-function logout(){
-  localStorage.removeItem('customer_id');
-  localStorage.removeItem('customer_email');
-  localStorage.removeItem('customer_name');
-  localStorage.removeItem('role');
-  window.location.href='/customer-login.html';
-}
-
-function mergeRows(...lists){
-  const map = new Map();
-  lists.flat().forEach(item => {
-    if(!item) return;
-    map.set(String(item.id || `${item.invoice_number || ''}-${item.tracking_number || ''}-${item.created_at || ''}`), item);
-  });
-  return Array.from(map.values());
-}
-
-function amountFor(row){
-  return Number(row.total_amount || row.amount || row.delivery_fee || row.cod_amount || 0);
-}
-
-function money(value){
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(value || 0));
-}
-
-function normalizeStatus(value){
-  const s = String(value || 'Pending').toLowerCase();
-  if(s === 'paid' || s === 'delivered' || s === 'completed') return 'Paid';
-  if(s.includes('transit') || s.includes('assigned') || s.includes('accept')) return 'In Progress';
-  return 'Pending';
-}
-
-function statusClass(value){
-  const normalized = normalizeStatus(value);
-  if(normalized === 'Paid') return 'done';
-  if(normalized === 'In Progress') return 'progress';
-  return 'pending';
-}
-
-async function loadCustomerBilling(){
-  const response = await fetch(`/.netlify/functions/customer-portal-data?customerId=${encodeURIComponent(customerId || '')}&email=${encodeURIComponent(customerEmail || '')}&customerName=${encodeURIComponent(customerName || '')}`);
-  const payload = await response.json();
-
-  if(!response.ok){
-    document.getElementById('invoiceRows').innerHTML = `<tr><td colspan="6">${payload.error || 'Unable to load invoices.'}</td></tr>`;
-    document.getElementById('deliveryRows').innerHTML = `<tr><td colspan="6">${payload.error || 'Unable to load deliveries.'}</td></tr>`;
-    return;
-  }
-
-  const invoices = mergeRows(payload.invoices || []).sort((a,b)=>new Date(b.created_at || 0)-new Date(a.created_at || 0));
-  const deliveries = mergeRows(payload.deliveries || []).sort((a,b)=>new Date(b.created_at || 0)-new Date(a.created_at || 0));
-
-  const paidCount = invoices.filter(row => String(row.status || row.payment_status || '').toLowerCase() === 'paid').length;
-  document.getElementById('invoiceTotal').innerText = invoices.length;
-  document.getElementById('invoicePaid').innerText = paidCount;
-  document.getElementById('invoiceOutstanding').innerText = Math.max(0, invoices.length - paidCount);
-
-  document.getElementById('invoiceRows').innerHTML = invoices.length
-    ? invoices.map(row => {
-        const status = normalizeStatus(row.status || row.payment_status);
-        const isPaid = String(row.status || row.payment_status || '').toLowerCase() === 'paid';
-        const receiptLink = row.receipt_url || row.invoice_url || (row.tracking_number ? `/customer/tracking.html?tracking=${encodeURIComponent(row.tracking_number)}` : '');
-        return `<tr>
-          <td>${row.invoice_number || row.id || ''}</td>
-          <td>${row.tracking_number || ''}</td>
-          <td><span class="status ${statusClass(row.status || row.payment_status)}">${status}</span></td>
-          <td>${money(amountFor(row))}</td>
-          <td>${row.created_at ? new Date(row.created_at).toLocaleString() : ''}</td>
-          <td>${receiptLink ? `<a class="btn" href="${receiptLink}" target="_blank" rel="noopener">${isPaid ? 'Receipt' : 'Open'}</a>` : 'N/A'}</td>
-        </tr>`;
-      }).join('')
-    : '<tr><td colspan="6">No invoices found.</td></tr>';
-
-  document.getElementById('deliveryRows').innerHTML = deliveries.length
-    ? deliveries.map(row => {
-        const pod = row.proof_of_delivery || row.proof_photo_url;
-        return `<tr>
-          <td>${row.tracking_number || row.id || ''}</td>
-          <td><span class="status ${statusClass(row.status)}">${normalizeStatus(row.status)}</span></td>
-          <td>${row.pickup_location || row.pickup_address || 'N/A'}</td>
-          <td>${row.delivery_location || row.delivery_address || row.dropoff_address || 'N/A'}</td>
-          <td>${row.delivery_time ? new Date(row.delivery_time).toLocaleString() : 'Pending'}</td>
-          <td>${pod ? `<a class="btn" href="${pod}" target="_blank" rel="noopener">View POD</a>` : 'N/A'}</td>
-        </tr>`;
-      }).join('')
-    : '<tr><td colspan="6">No delivery history found.</td></tr>';
-}
-
-loadCustomerBilling();
-</script>
-</body>
-</html>
-
-
+<header><div><h1>Customer portal</h1><nav aria-label="Main navigation"><a href="/">Home</a><a href="/request-quote.html">Book a delivery</a><a href="/tracking.html">Track a shipment</a><a href="/contact.html">Contact</a></nav></div></header>
+<main>
+<section id="sign-in"><h2>Access your bookings</h2><p>Enter the email you used to book your delivery. We'll send a one-time code; no password or payment details required.</p>
+<form id="email-form"><label for="email">Booking email address</label><input id="email" type="email" required maxlength="254" autocomplete="email"><div><button type="submit">Send verification code</button></div></form>
+<form id="code-form" hidden><p id="code-note">Enter the code sent to your email. It expires in 10 minutes.</p><label for="code">Six-digit verification code</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><div class="actions"><button type="submit">View my bookings</button><button id="restart" type="button" class="secondary">Start again</button></div></form>
+<p id="message" role="status" aria-live="polite"></p>
+</section>
+<section id="dashboard" hidden><div class="actions"><h2>My bookings and invoices</h2><button id="sign-out" type="button" class="secondary">Sign out / refresh</button></div>
+<p>Showing up to 100 recent verified online bookings. For current shipment status, use <a href="/tracking.html">shipment tracking</a>.</p>
+<p id="empty" hidden>No verified online bookings were found. If you have an older booking or invoice, please <a href="/contact.html">contact us</a>.</p>
+<div class="rows" id="table-wrap" hidden><table><caption class="sr-only">Your bookings and invoice status</caption><thead><tr><th scope="col">Reference</th><th scope="col">Service</th><th scope="col">Pickup date</th><th scope="col">Booking status</th><th scope="col">Agreed / estimated price</th><th scope="col">Invoice</th></tr></thead><tbody id="bookings"></tbody></table></div>
+<p>When an invoice is issued after delivery, use the secure Stripe invoice link sent to your booking email. If you cannot find it, <a href="/contact.html">contact our team</a>. No payments are collected here.</p>
+<p>This private view clears after 10 minutes. Request another code to refresh it.</p>
+</section>
+</main><footer>© C&amp;A Quality Solutions LLC</footer>
+</body></html>
