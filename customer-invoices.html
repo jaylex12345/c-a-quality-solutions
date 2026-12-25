@@ -1,78 +1,31 @@
-﻿<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Legacy URL: customer invoices | C&A Quality Solutions LLC</title>
-<link rel="stylesheet" href="/assets/css/style.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/.netlify/functions/public-supabase-config"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Customer portal | C&amp;A Quality Solutions</title>
 <style>
-body{margin:0;font-family:Arial,sans-serif;background:#f4f7fb;color:#071b33}
-.header{background:#061b3a;color:#fff;padding:20px;text-align:center}
-.nav{background:#0b2d52;padding:12px;text-align:center}.nav a{color:#fff;text-decoration:none;margin:0 10px;font-weight:bold}
-.container{max-width:1100px;margin:24px auto;padding:0 16px}.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 8px 20px rgba(0,0,0,.08)}
-table{width:100%;border-collapse:collapse}th{background:#061b3a;color:#fff;padding:10px;text-align:left}td{padding:10px;border-bottom:1px solid #e5e7eb}
-.badge{padding:6px 10px;border-radius:999px;font-size:12px;font-weight:bold}.paid{background:#dcfce7;color:#166534}.pending{background:#fee2e2;color:#991b1b}.sent{background:#dbeafe;color:#1d4ed8}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Arial,sans-serif;color:#16324b;background:#f4f7fb}header{background:#0b416e;color:#fff;padding:26px 20px}header>div{max-width:1000px;margin:auto}header h1{margin:0 0 12px;font-size:30px}nav{display:flex;gap:20px;flex-wrap:wrap}nav a{color:#fff;font-weight:bold}main{max-width:1000px;margin:32px auto;padding:0 20px}section{background:white;border:1px solid #dce4ed;border-radius:12px;padding:24px;margin-bottom:20px}h2{margin-top:0}label{display:block;font-weight:bold;margin-bottom:8px}input,button{font:inherit;border-radius:7px;padding:12px}input{border:1px solid #9eafbf;width:100%;max-width:480px;margin-bottom:12px}button{background:#0b416e;color:white;border:0;font-weight:bold;cursor:pointer}button:disabled{opacity:.55}button.secondary{background:#e7eef4;color:#0b416e}a{color:#0b416e}p{margin:10px 0}#message{min-height:1.5em;color:#8a3718}#message:empty{display:none}.rows{overflow:auto}table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;border-bottom:1px solid #dce4ed;padding:12px 8px;vertical-align:top}th{background:#f4f7fb}td:first-child{overflow-wrap:anywhere;max-width:240px}footer{text-align:center;color:#53697b;padding:12px 20px 32px}.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}[hidden]{display:none!important}
 </style>
-  <meta name="description" content="Legacy URL retained for redirects: customer invoices. Use the preferred canonical URL for this C&A Quality Solutions page.">
-  <link rel="canonical" href="https://caqualitysolutions.com/customer/invoices.html">
-  <meta name="robots" content="noindex, follow">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Customer Invoices | C&A Quality Solutions LLC">
-  <meta property="og:description" content="Official customer invoices page for C&A Quality Solutions LLC operations and customer support.">
-  <meta property="og:url" content="https://caqualitysolutions.com/customer/invoices.html">
-  <meta property="og:image" content="https://caqualitysolutions.com/assets/images/logo.jpeg">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Customer Invoices | C&A Quality Solutions LLC">
-  <meta name="twitter:description" content="Official customer invoices page for C&A Quality Solutions LLC operations and customer support.">
-  <meta name="twitter:image" content="https://caqualitysolutions.com/assets/images/logo.jpeg">
-  <link rel="icon" type="image/jpeg" href="/assets/images/logo.jpeg">
-  <style>.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}</style>
+<script src="/assets/js/customer-portal.js" defer></script>
 </head>
 <body>
-<div class="header"><h1>Legacy URL Redirect Page: customer invoices</h1></div>
-<div class="nav"><a href="customer-dashboard.html">Dashboard</a><a href="customer-profile.html">Profile</a><a href="customer-invoices.html">Invoices</a><a href="booking.html">Booking</a><a href="track.html">Tracking</a></div>
-<div class="container">
-  <div class="card">
-    <table>
-      <thead><tr><th>Invoice #</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Deliveries</th></tr></thead>
-      <tbody id="rows"><tr><td colspan="5">Loading...</td></tr></tbody>
-    </table>
-  </div>
-</div>
-<script>
-const supabaseUrl = "" + (window.CAQ_SUPABASE_URL || "") + "";
-const supabaseKey='sb_publishable_2PBI8u5Ja8mptMnFndFgNg_OCdabfqR';
-const supabaseClient=supabase.createClient(supabaseUrl,supabaseKey);
-const customerId=localStorage.getItem('customer_id');
-const customerEmail=localStorage.getItem('customer_email');
-const customerName=localStorage.getItem('customer_name');
-if(!customerEmail){window.location.href='customer-login.html';}
-
-function badge(status){
-  if(status==='Paid') return '<span class="badge paid">Paid</span>';
-  if(status==='Sent') return '<span class="badge sent">Sent</span>';
-  return '<span class="badge pending">Pending</span>';
-}
-
-async function loadInvoices(){
-  const [byEmail, byName, byCustomerId] = await Promise.all([
-    supabaseClient.from('invoices').select('*').eq('customer_email', customerEmail),
-    supabaseClient.from('invoices').select('*').eq('customer_name', customerName || ''),
-    customerId ? supabaseClient.from('invoices').select('*').eq('customer_id', customerId) : Promise.resolve({ data: [], error: null })
-  ]);
-  const error = byEmail.error || byName.error || byCustomerId.error;
-  if(error){document.getElementById('rows').innerHTML=`<tr><td colspan="5">${error.message}</td></tr>`;return;}
-
-  const map = new Map();
-  (byEmail.data || []).concat(byName.data || [], byCustomerId.data || []).forEach(item => map.set(String(item.id), item));
-  const rows = Array.from(map.values()).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
-  if(!rows.length){document.getElementById('rows').innerHTML='<tr><td colspan="5">No invoices found.</td></tr>';return;}
-  document.getElementById('rows').innerHTML=rows.map(i=>`<tr><td>${i.invoice_number||''}</td><td>$${Number(i.amount||0).toFixed(2)}</td><td>${i.due_date?new Date(i.due_date).toLocaleDateString():''}</td><td>${badge(i.status)}</td><td>${Array.isArray(i.delivery_ids)?i.delivery_ids.join(', '):(i.delivery_ids||'')}</td></tr>`).join('');
-}
-
-loadInvoices();
-</script>
-</body>
-</html>
+<header><div><h1>Customer portal</h1><nav aria-label="Main navigation"><a href="/">Home</a><a href="/request-quote.html">Book a delivery</a><a href="/tracking.html">Track a shipment</a><a href="/contact.html">Contact</a></nav></div></header>
+<main>
+<section id="sign-in"><h2>Access your bookings</h2><p>Enter the email you used to book your delivery. We'll send a one-time code; no password or payment details required.</p>
+<form id="email-form"><label for="email">Booking email address</label><input id="email" type="email" required maxlength="254" autocomplete="email"><div><button type="submit">Send verification code</button></div></form>
+<form id="code-form" hidden><p id="code-note">Enter the code sent to your email. It expires in 10 minutes.</p><label for="code">Six-digit verification code</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><div class="actions"><button type="submit">View my bookings</button><button id="restart" type="button" class="secondary">Start again</button></div></form>
+<p id="message" role="status" aria-live="polite"></p>
+</section>
+<section id="dashboard" hidden><div class="actions"><h2>My bookings and invoices</h2><button id="sign-out" type="button" class="secondary">Sign out / refresh</button></div>
+<p>Showing up to 100 recent verified online bookings. For current shipment status, use <a href="/tracking.html">shipment tracking</a>.</p>
+<p id="empty" hidden>No verified online bookings were found. If you have an older booking or invoice, please <a href="/contact.html">contact us</a>.</p>
+<div class="rows" id="table-wrap" hidden><table><caption class="sr-only">Your bookings and invoice status</caption><thead><tr><th scope="col">Reference</th><th scope="col">Service</th><th scope="col">Pickup date</th><th scope="col">Booking status</th><th scope="col">Agreed / estimated price</th><th scope="col">Invoice</th></tr></thead><tbody id="bookings"></tbody></table></div>
+<p>When an invoice is issued after delivery, use the secure Stripe invoice link sent to your booking email. If you cannot find it, <a href="/contact.html">contact our team</a>. No payments are collected here.</p>
+<p>This private view clears after 10 minutes. Request another code to refresh it.</p>
+</section>
+</main><footer>© C&amp;A Quality Solutions LLC</footer>
+</body></html>
