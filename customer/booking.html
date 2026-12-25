@@ -1,13 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Book Courier Service | C&A Quality Solutions LLC</title>
 <link rel="stylesheet" href="/assets/css/style.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/.netlify/functions/public-supabase-config"></script>
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCV0NhAhvSZdU-0_-u-V2EMN_W4c-4QPwg&libraries=places&callback=initAutocomplete" async defer></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#f4f6f9;color:#111}
@@ -69,7 +66,7 @@ button{width:100%;padding:16px;margin-top:20px;border:none;border-radius:10px;fo
   <div class="card">
     <h2>Request a Quote / Book Service</h2>
 
-    <form id="bookingForm">
+    <p style="margin:0 0 18px;color:#061f45"><strong>Book now, pay after delivery.</strong> No deposit or card details required. Review your estimate before confirming.</p><form id="bookingForm">
       <label>Full Name</label>
       <input id="customerName" type="text" required>
 
@@ -104,7 +101,7 @@ button{width:100%;padding:16px;margin-top:20px;border:none;border-radius:10px;fo
       <label>Special Instructions</label>
       <textarea id="instructions"></textarea>
 
-      <div id="result" class="price-box">Estimated Price: $0.00</div>
+      <div id="result" class="price-box">Get your estimate before booking</div>
       <p id="msg"></p>
 
       <button type="submit">Submit Booking</button>
@@ -116,150 +113,7 @@ button{width:100%;padding:16px;margin-top:20px;border:none;border-radius:10px;fo
   <p>© 2026 C&A Quality Solutions LLC. All Rights Reserved.</p>
 </footer>
 
-<script>
-const supabaseClient = supabase.createClient("" + (window.CAQ_SUPABASE_URL || "") + "", "sb_publishable_2PBI8u5Ja8mptMnFndFgNg_OCdabfqR");
-let pickupAutocomplete;
-let dropoffAutocomplete;
-let distanceService;
-let latestMiles = 0;
-
-function initAutocomplete(){
-  pickupAutocomplete = new google.maps.places.Autocomplete(document.getElementById("pickup_address"));
-  dropoffAutocomplete = new google.maps.places.Autocomplete(document.getElementById("dropoff_address"));
-  distanceService = new google.maps.DistanceMatrixService();
-  pickupAutocomplete.addListener("place_changed", calculateAutoMiles);
-  dropoffAutocomplete.addListener("place_changed", calculateAutoMiles);
-}
-
-function servicePricing(type){
-  if(type === "Priority / Same-Day Delivery") return { base: 70, mile: 2.5 };
-  if(type === "Medical Courier") return { base: 75, mile: 2.5 };
-  if(type === "Legal Courier") return { base: 65, mile: 2.25 };
-  if(type === "Property Services") return { base: 65, mile: 2.25 };
-  return { base: 45, mile: 2.25 };
-}
-
-function updatePrice(){
-  if(!latestMiles){
-    document.getElementById("result").innerText = "Estimated Price: $0.00";
-    return;
-  }
-  const rate = servicePricing(document.getElementById("serviceType").value);
-  const price = rate.base + (latestMiles * rate.mile);
-  document.getElementById("result").innerText = `Estimated Price: $${price.toFixed(2)}`;
-}
-
-function calculateAutoMiles(){
-  const pickup = document.getElementById("pickup_address").value.trim();
-  const dropoff = document.getElementById("dropoff_address").value.trim();
-  if(!pickup || !dropoff || !distanceService) return;
-
-  distanceService.getDistanceMatrix({
-    origins:[pickup],
-    destinations:[dropoff],
-    travelMode: google.maps.TravelMode.DRIVING,
-    unitSystem: google.maps.UnitSystem.IMPERIAL
-  }, (response, status) => {
-    if(status !== "OK") return;
-    const element = response.rows[0].elements[0];
-    if(!element || element.status !== "OK") return;
-    latestMiles = Number((element.distance.value / 1609.344).toFixed(1));
-    document.getElementById("estimatedMiles").value = String(latestMiles);
-    document.getElementById("milesText").innerText = `Estimated Miles: ${latestMiles}`;
-    updatePrice();
-  });
-}
-
-document.getElementById("serviceType").addEventListener("change", updatePrice);
-
-function trackingNumber(){
-  const seed = Date.now().toString().slice(-6);
-  return `CAQ-${seed}-${Math.floor(Math.random()*900+100)}`;
-}
-
-async function upsertCustomer(){
-  const email = document.getElementById("customerEmail").value.trim();
-  const customerPayload = {
-    business_name: document.getElementById("customerName").value.trim(),
-    contact_person: document.getElementById("customerName").value.trim(),
-    phone: document.getElementById("customerPhone").value.trim(),
-    email,
-    password: email,
-    address: document.getElementById("pickup_address").value.trim(),
-    billing_address: document.getElementById("pickup_address").value.trim(),
-    account_status: "Active"
-  };
-
-  const { data: existing } = await supabaseClient.from("customers").select("id").eq("email", email).limit(1);
-  if(existing && existing.length){
-    const { error } = await supabaseClient.from("customers").update(customerPayload).eq("id", existing[0].id);
-    if(error) throw error;
-    return existing[0].id;
-  }
-
-  const { data, error } = await supabaseClient.from("customers").insert([customerPayload]).select("id").single();
-  if(error) throw error;
-  return data.id;
-}
-
-document.getElementById("bookingForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if(!latestMiles){
-    document.getElementById("msg").innerText = "Select pickup and drop-off addresses to calculate miles automatically.";
-    return;
-  }
-
-  try{
-    const submitBtn = document.querySelector("#bookingForm button[type='submit']");
-    if(submitBtn){
-      submitBtn.disabled = true;
-      submitBtn.innerText = "Redirecting to Checkout...";
-    }
-
-    const customerId = await upsertCustomer();
-    const rate = servicePricing(document.getElementById("serviceType").value);
-    const estimatedPrice = rate.base + (latestMiles * rate.mile);
-    const tracking = trackingNumber();
-
-    const checkoutPayload = {
-      amount: Number(estimatedPrice.toFixed(2)),
-      email: document.getElementById("customerEmail").value.trim(),
-      customerName: document.getElementById("customerName").value.trim(),
-      customerPhone: document.getElementById("customerPhone").value.trim(),
-      serviceType: document.getElementById("serviceType").value,
-      pickup: document.getElementById("pickup_address").value.trim(),
-      dropoff: document.getElementById("dropoff_address").value.trim(),
-      pickupDate: document.getElementById("pickupDate").value,
-      pickupTime: "",
-      instructions: document.getElementById("instructions").value.trim(),
-      estimatedMiles: latestMiles,
-      trackingNumber: tracking,
-      customerId
-    };
-
-    const response = await fetch("/.netlify/functions/create-checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(checkoutPayload)
-    });
-
-    const checkout = await response.json();
-    if(!response.ok || !checkout.url){
-      throw new Error(checkout.error || "Unable to start checkout");
-    }
-
-    document.getElementById("msg").innerText = `Redirecting to secure payment. Tracking: ${tracking}`;
-    window.location.href = checkout.url;
-  }catch(error){
-    document.getElementById("msg").innerText = error.message;
-    const submitBtn = document.querySelector("#bookingForm button[type='submit']");
-    if(submitBtn){
-      submitBtn.disabled = false;
-      submitBtn.innerText = "Submit Booking";
-    }
-  }
-});
-</script>
+<script src="/assets/js/book-now.js" defer></script>
 </body>
 </html>
 
