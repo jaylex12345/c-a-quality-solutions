@@ -6,6 +6,10 @@ exports.handler = async event => {
   const json = (statusCode, body) => ({statusCode, headers, body:JSON.stringify(body)});
   if (event.httpMethod !== 'GET') return json(405,{error:'Method not allowed'});
   const browserKey = process.env.GOOGLE_MAPS_BROWSER_KEY;
-  if (process.env.BOOKING_ENABLED !== 'true' || !browserKey || browserKey === process.env.GOOGLE_MAPS_API_KEY || !/^AIza[\w-]{35}$/.test(browserKey)) return json(200,{enabled:false});
+  const dispatch=event.queryStringParameters?.feature==='dispatch';
+  const enabled=dispatch
+    ? process.env.LIVE_DISPATCH_MAP_ENABLED==='true' && process.env.GPS_ENABLED==='true' && process.env.DISPATCHER_ENABLED==='true'
+    : process.env.BOOKING_ENABLED==='true';
+  if (!enabled || !browserKey || browserKey === process.env.GOOGLE_MAPS_API_KEY || !/^AIza[\w-]{35}$/.test(browserKey)) return json(200,{enabled:false});
   return json(200,{enabled:true,browserKey});
 };

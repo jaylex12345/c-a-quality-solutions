@@ -8,7 +8,7 @@ const allowed = [
   'customer-login.html','customer-dashboard.html','customer-invoices.html','customer/invoices.html','assets/js/customer-portal.js','login.html','admin/booking-operations.html',
   'tracking.html','track.html','customer/tracking.html',
   'driver-login.html','driver-dashboard.html','driver-history.html','driver/login.html','driver/dashboard.html','driver/history.html','assets/js/driver-portal.js','admin/driver-enrollment.html',
-  'admin/dispatcher.html','dispatcher.html','assets/js/dispatcher.js','admin/live-dispatch.html','assets/js/live-dispatch.js',
+  'admin/dispatcher.html','dispatcher.html','assets/js/dispatcher.js','admin/live-dispatch.html','assets/js/live-dispatch.js','admin/live-dispatch-map.html','assets/js/live-dispatch-map.js',
   '_redirects','CNAME','robots.txt','sitemap.xml','service-worker.js',
   'assets/css/style.css','css/style.css','assets/js/book-now.js',
   'assets/images/alexis.JPEG','assets/images/hero-car.jpg','assets/images/logo.jpeg',
