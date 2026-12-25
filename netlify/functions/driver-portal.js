@@ -33,15 +33,26 @@ exports.handler=async event=>{
   const drivers=await request('/rest/v1/drivers?select=id,email,is_active,account_status,role&auth_user_id=eq.'+u.id+'&limit=2');
   const d=drivers[0];
   if(drivers.length!==1||!uuid(d.id)||d.email!==email||d.is_active!==true||d.account_status!=='Active'||d.role!=='Driver')return json(403,{error:'Approved driver authorization required'});
+  // Exclude all admin accounts, not just the two owners.
+  const admins=await request('/rest/v1/admin_users?select=id&id=eq.'+u.id+'&limit=1');
+  if(admins.length!==0)return json(403,{error:'Approved driver authorization required'});
+  const next={'Assigned':'Picked Up','Picked Up':'In Transit','In Transit':'Out for Delivery'};
+  const enabled=process.env.DRIVER_STATUS_ENABLED==='true';
+  if(b?.action==='progress'){
+   if(!enabled)return json(503,{error:'Driver progress updates are unavailable.'});
+   if(!uuid(b.deliveryId)||typeof b.expected!=='string'||typeof b.next!=='string'||!Object.hasOwn(next,b.expected)||next[b.expected]!==b.next||b.confirmed!==true)return json(400,{error:'Invalid delivery status transition'});
+   const ok=await request('/rest/v1/rpc/caq_driver_progress','POST',{p_actor:u.id,p_delivery:b.deliveryId,p_expected:b.expected,p_next:b.next});
+   return ok===true?json(200,{success:true}):json(409,{error:'Update rejected. Refresh and confirm this delivery is still assigned to you.'});
+  }
   if(b?.action==='logout'){
    const r=await fetch(process.env.SUPABASE_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:'sb_publishable_2PBI8u5Ja8mptMnFndFgNg_OCdabfqR',Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});
    return json(r.ok?200:503,r.ok?{success:true}:{error:'Session revocation failed'});
   }
   if(b?.action!=='list')return json(400,{error:'Invalid action'});
-  const rows=await request('/rest/v1/deliveries?select=tracking_number,status,delivery_date,package_type,pickup_address,destination_address,delivery_address,driver_id&driver_id=eq.'+d.id+'&source=eq.website_pay_after&order=created_at.desc&limit=100');
+  const rows=await request('/rest/v1/deliveries?select=id,tracking_number,status,delivery_date,package_type,pickup_address,destination_address,delivery_address,driver_id,assignment_status,booking_status,caq_assigned_at,caq_assigned_by&driver_id=eq.'+d.id+'&source=eq.website_pay_after&order=created_at.desc&limit=100');
   // No contacts, proof, driver GPS, customer payment or invoice details. Addresses only for assigned, nonterminal jobs.
   const active=new Set(['Pending','Assigned','Dispatched','Picked Up','In Transit','Out for Delivery','Picked up','In transit','Out for delivery']);
   const statuses=new Set([...active,'Delivered','Completed','Cancelled','Canceled','Failed']);
-  return json(200,{rows:rows.filter(r=>r.driver_id===d.id).map(r=>({reference:String(r.tracking_number||'').slice(0,128),status:statuses.has(r.status)?r.status:'Contact dispatch',date:r.delivery_date||null,service:String(r.package_type||'Courier').slice(0,80),pickup:active.has(r.status)?String(r.pickup_address||'').slice(0,300):null,dropoff:active.has(r.status)?String(r.destination_address||r.delivery_address||'').slice(0,300):null}))});
+  return json(200,{rows:rows.filter(r=>r.driver_id===d.id).map(r=>({next:enabled&&uuid(r.id)&&r.assignment_status==='Assigned'&&r.booking_status==='Dispatched'&&r.caq_assigned_at&&r.caq_assigned_by&&Object.hasOwn(next,r.status)?next[r.status]:null,deliveryId:enabled&&uuid(r.id)?r.id:null,reference:String(r.tracking_number||'').slice(0,128),status:statuses.has(r.status)?r.status:'Contact dispatch',date:r.delivery_date||null,service:String(r.package_type||'Courier').slice(0,80),pickup:active.has(r.status)?String(r.pickup_address||'').slice(0,300):null,dropoff:active.has(r.status)?String(r.destination_address||r.delivery_address||'').slice(0,300):null}))});
  }catch(e){console.error('Driver portal failed',e.name);return json(503,{error:'Driver portal unavailable. Contact the administrator.'});}
 };

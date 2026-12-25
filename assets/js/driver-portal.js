@@ -9,13 +9,13 @@ let token=null;
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const $=id=>document.getElementById(id);
- let sequence=0,expiry=null,timer;
+ let sequence=0,expiry=null,timer,busy=false;
  async function call(body,bearer){
   const r=await fetch('/.netlify/functions/driver-portal',{method:'POST',headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},cache:'no-store',credentials:'omit',body:JSON.stringify(body),signal:AbortSignal.timeout(18000)});
   const data=await r.json();if(!r.ok)throw Error(data.error||'Driver portal request failed');return data;
  }
  function clear(message=''){
-  sequence++;token=null;expiry=null;clearTimeout(timer);$('jobs').replaceChildren();$('status').textContent='';$('dashboard').hidden=true;$('login').hidden=false;$('email').value='';$('login-message').textContent=message;
+  sequence++;busy=false;token=null;expiry=null;clearTimeout(timer);$('jobs').replaceChildren();$('status').textContent='';$('dashboard').hidden=true;$('login').hidden=false;$('email').value='';$('login-message').textContent=message;
   for(const b of document.querySelectorAll('button'))b.disabled=false;
  }
  function render(rows){
@@ -27,13 +27,25 @@ document.addEventListener('DOMContentLoaded',()=>{
    for(const [label,value] of [['Reference',job.reference],['Status',job.status],['Date',job.date],['Service',job.service],['Pickup',job.pickup],['Drop-off',job.dropoff]]){
     if(!value)continue;const p=document.createElement('p');p.textContent=label+': '+value;a.append(p);
    }
+   if(job.next&&job.deliveryId){
+    const btn=document.createElement('button');btn.type='button';btn.textContent='Report '+job.next;
+    btn.onclick=async()=>{
+     if(busy||!token)return;
+     if(!confirm('Confirm '+job.reference+' is now '+job.next+'? Only report a step that has actually occurred.'))return;
+     const stamp=++sequence;busy=true;for(const b of $('jobs').querySelectorAll('button'))b.disabled=true;$('refresh').disabled=true;
+     $('status').textContent='Updating progress…';let message;
+     try{await call({action:'progress',deliveryId:job.deliveryId,expected:job.status,next:job.next,confirmed:true},token);message='Progress updated.';}
+     catch(e){message=e.message;}
+     finally{if(stamp===sequence){busy=false;await load(message);}}
+    };a.append(btn);
+   }
    $('jobs').append(a);
   }
  }
- async function load(){
-  if(!token)return;const stamp=++sequence;
-  $('refresh').disabled=true;
-  try{const data=await call({action:'list'},token);if(stamp!==sequence)return;$('login').hidden=true;$('dashboard').hidden=false;render(data.rows);
+ async function load(message){
+  if(!token||busy)return;const stamp=++sequence;
+  $('refresh').disabled=true;for(const b of $('jobs').querySelectorAll('button'))b.disabled=true;
+  try{const data=await call({action:'list'},token);if(stamp!==sequence)return;$('login').hidden=true;$('dashboard').hidden=false;render(data.rows);if(typeof message==='string')$('status').textContent=message+' '+$('status').textContent;
    if(!expiry){expiry=Date.now()+600000;timer=setTimeout(()=>clear('Session view expired. Request another sign-in link.'),600000);}
   }catch(e){if(stamp===sequence)clear(e.message);}
   finally{if(stamp===sequence)$('refresh').disabled=false;}
