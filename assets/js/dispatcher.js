@@ -24,6 +24,43 @@
     el(card,'p','Pickup: '+(d.pickup_address||'Not provided'));
     el(card,'p','Drop-off: '+(d.dropoff||'Not provided'));
     el(card,'p','Driver: '+(d.driver_id?(d.driver_name||'Assigned driver'):'Unassigned'));
+    if(data.podEnabled&&['Pending','Assigned'].includes(d.status)){
+     const c=el(card,'button','Authorize contactless delivery');c.onclick=async()=>{
+      if(busy)return;const reference=prompt('Record the customer’s explicit contactless delivery authorization (email or agreement reference). Signature-required jobs cannot use contactless authorization.');
+      if(!reference||reference.trim().length<8||!confirm('Confirm customer specifically authorized contactless delivery?'))return;
+      lock(true);try{await api({action:'pod_contactless',deliveryId:d.id,reference,confirmed:true});msg.textContent='Contactless delivery authorized.';}catch(e){msg.textContent=e.message;}finally{lock(false);}
+     };
+    }
+    if(data.podEnabled&&d.status==='Out for Delivery'){
+     const review=el(card,'button','Review delivery evidence');
+     review.onclick=async()=>{
+      if(busy)return;const turn=++generation;lock(true);clearTimeout(expiryTimer);msg.textContent='Loading private evidence…';
+      try{
+       const evidence=await api({action:'pod_review',deliveryId:d.id});if(turn!==generation)return;
+       const old=card.querySelector('.evidence');if(old)old.remove();
+       const panel=el(card,'section','');panel.className='evidence';el(panel,'h3','Submitted evidence');el(panel,'p','Recipient: '+evidence.recipient);el(panel,'p','Submitted: '+evidence.submittedAt);
+       if(evidence.contactless)el(panel,'p','Customer contactless authorization: '+evidence.contactless);
+       for(const [label,value] of [['Delivery photo',evidence.photo],['Recipient signature',evidence.signature]]){
+        if(!value)continue;el(panel,'p',label);const img=el(panel,'img','');img.className='proof';img.alt=label;img.src='data:image/jpeg;base64,'+value;
+       }
+       for(const action of ['verify','reject']){
+        const b=el(panel,'button',action==='verify'?'Verify completed delivery':'Reject evidence');
+        b.onclick=async()=>{
+         if(busy||turn!==generation)return;let reference='';
+         if(action==='verify'&&(!evidence.photo||Array.from(panel.querySelectorAll('img')).some(img=>!img.complete||!img.naturalWidth))){msg.textContent='Evidence image has not loaded. Do not verify; reject or refresh.';return;}
+         if(action==='reject'){reference=prompt('Reason for rejecting evidence (8–500 characters).');if(!reference||reference.trim().length<8)return;}
+         if(!confirm(action==='verify'?'Confirm you reviewed the evidence and actual delivery occurred? This enables invoicing separately; it does not send an invoice.':'Reject this evidence and permit a corrected submission?'))return;
+         lock(true);let outcome;
+         try{await api({action:'pod_'+action,deliveryId:d.id,proofId:evidence.id,reference,confirmed:true});outcome=action==='verify'?'Delivery verified. Invoice can be issued separately.':'Evidence rejected.';}
+         catch(e){outcome=e.message;}finally{lock(false);}
+         if(turn===generation)await load(outcome);
+        };
+       }
+       msg.textContent='Review the photo, signature or contactless authorization before verifying.';
+      }catch(e){if(turn===generation)msg.textContent=e.message;}
+      finally{lock(false);if(turn===generation)expiryTimer=setTimeout(()=>hideSession('Private view cleared. Refresh to continue.'),10*60*1000);}
+     };
+    }
     if(!d.assignable||d.driver_id||!data.drivers.length)continue;
     const controls=el(card,'div','');controls.className='assignment';
     const select=el(controls,'select','');select.setAttribute('aria-label','Approved driver for '+d.tracking_number);
