@@ -16,17 +16,26 @@ exports.handler=async event=>{
  try{
   if(!event.body||event.body.length>2000)return json(400,{error:'Invalid request'});
   let b;try{b=JSON.parse(event.body);}catch{return json(400,{error:'Invalid request'});}
-  if(!b||!['list','assign'].includes(b.action))return json(400,{error:'Invalid action'});
+  if(!b||!['list','assign','pod_contactless','pod_review','pod_verify','pod_reject'].includes(b.action))return json(400,{error:'Invalid action'});
   if(b.action==='assign'&&(!uuid(b.bookingId)||!uuid(b.deliveryId)||!uuid(b.driverId)||b.confirmed!==true))return json(400,{error:'Select and confirm a driver and delivery.'});
   let u;try{u=await request('/auth/v1/user','GET',undefined,token);}catch{return json(401,{error:'Invalid or expired owner session.'});}
   if(!uuid(u.id)||!u.email_confirmed_at||!owners.has(String(u.email||'').toLowerCase()))return json(403,{error:'Owner authorization required'});
   const admins=await request('/rest/v1/admin_users?select=id,email,role,status&id=eq.'+u.id+'&limit=2');
   if(admins.length!==1||admins[0].id!==u.id||admins[0].role!=='super_admin'||String(admins[0].status).toLowerCase()!=='active'||String(admins[0].email).toLowerCase()!==String(u.email).toLowerCase())return json(403,{error:'Active owner authorization required'});
+  if(b.action.startsWith('pod_')){
+   if(process.env.POD_ENABLED!=='true')return json(503,{error:'Proof review unavailable'});
+   const action=b.action.slice(4);
+   if(!uuid(b.deliveryId)||(['verify','reject'].includes(action)&&(!uuid(b.proofId)||b.confirmed!==true)))return json(400,{error:'Invalid proof request'});
+   const ref=typeof b.reference==='string'?b.reference.trim():'';
+   if(['contactless','reject'].includes(action)&&(ref.length<8||ref.length>500||b.confirmed!==true))return json(400,{error:'Provide a clear reference (8–500 characters).'});
+   const out=await request('/rest/v1/rpc/caq_pod_owner','POST',{p_actor:u.id,p_delivery:b.deliveryId,p_action:action,p_reference:ref,p_proof:['verify','reject'].includes(action)?b.proofId:null});
+   return out===null?json(409,{error:'No eligible proof or action. Refresh dispatch.'}):json(200,out);
+  }
   if(b.action==='list'){
    const data=await request('/rest/v1/rpc/caq_dispatch_list','POST',{p_actor:u.id});
    if(data===null)return json(403,{error:'Owner authorization required'});
    if(!Array.isArray(data.drivers)||!Array.isArray(data.deliveries))throw Error('Unexpected result');
-   return json(200,data);
+   return json(200,{...data,podEnabled:process.env.POD_ENABLED==='true'});
   }
   const ok=await request('/rest/v1/rpc/caq_dispatch_assign','POST',{p_actor:u.id,p_booking:b.bookingId,p_delivery:b.deliveryId,p_driver:b.driverId});
   if(ok!==true)return json(409,{error:'Assignment rejected. Refresh and verify the booking and driver eligibility.'});
