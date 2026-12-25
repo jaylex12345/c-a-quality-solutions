@@ -8,6 +8,7 @@ const allowed = [
   'customer-login.html','customer-dashboard.html','customer-invoices.html','customer/invoices.html','assets/js/customer-portal.js','login.html','admin/booking-operations.html',
   'tracking.html','track.html','customer/tracking.html',
   'driver-login.html','driver-dashboard.html','driver-history.html','driver/login.html','driver/dashboard.html','driver/history.html','assets/js/driver-portal.js','admin/driver-enrollment.html',
+  'admin/dispatcher.html','dispatcher.html','assets/js/dispatcher.js',
   '_redirects','CNAME','robots.txt','sitemap.xml','service-worker.js',
   'assets/css/style.css','css/style.css','assets/js/book-now.js',
   'assets/images/alexis.JPEG','assets/images/hero-car.jpg','assets/images/logo.jpeg',
@@ -15,12 +16,12 @@ const allowed = [
 ];
 const maintenance = [
  'admin-reset-password.html','admin-signup.html','admin.html','admin/login.html','admin/dashboard.html',
- 'admin/customers.html','admin/dispatcher.html','admin/employees.html','admin/invoices.html',
+ 'admin/customers.html','admin/employees.html','admin/invoices.html',
  'admin/payroll.html','admin/reports.html','admin/settings.html',
  'customer-profile.html','customer/profile.html',
  'driver-profile.html','driver/install.html',
  'driver/profile.html','driver/reset-password.html','driver/setup-password.html',
- 'customers.html','dashboard.html','deliveries.html','dispatcher.html','drivers.html',
+ 'customers.html','dashboard.html','deliveries.html','drivers.html',
  'employees.html','invoices.html','payroll.html','profile.html','proofs.html','reports.html',
  'settings.html','success.html','cancel.html','thanks.html'
 ];
