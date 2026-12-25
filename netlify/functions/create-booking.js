@@ -53,7 +53,7 @@ async function issue(body,event){
   const allowed=await db('rpc/caq_reserve_challenge','POST',{p_id:id,p_email:p.email,p_ip:ipHash,p_hash:digest(id,code),p_payload:p});
   if(!allowed)fail(429,'Too many requests. Please try again later.');
   let miles=null,amount=null;
-  if(process.env.MANUAL_QUOTE_ONLY!=='true'&&p.serviceType!==CUSTOM){try{miles=await distance(p);amount=price(p.serviceType,miles);}catch{ /* request a manual quote instead */ }}
+  if(process.env.MANUAL_QUOTE_ONLY==='false'&&p.serviceType!==CUSTOM){try{miles=await distance(p);amount=price(p.serviceType,miles);}catch{ /* request a manual quote instead */ }}
   await db('booking_challenges?id=eq.'+id,'PATCH',{miles,amount_cents:amount});
   let description=amount===null?'Our team will contact you with a quote before any work or payment.':'Estimated total: $'+(amount/100).toFixed(2)+'. No upfront payment.';
   try{await email(p.email,'Your C&A booking verification code','Your code: '+code+' (expires in 10 minutes). '+description+' If you did not request it, ignore this email.','caq-otp-'+id);}
