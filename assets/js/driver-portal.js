@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    const pos=await locate();if(sharing!==s||document.hidden||!token)return;
    if(Date.now()-pos.timestamp>20000)throw Error('Position is stale.');
    const c=pos.coords;
-   s.pending=call({action:'gps',mode,deliveryId:s.deliveryId,sessionId:s.id,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,consented:mode==='start'},s.bearer);
+   s.pending=call({action:'gps',mode,deliveryId:s.deliveryId,sessionId:s.id,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,consented:mode==='start',mapConsented:mode==='start'&&s.mapConsented===true},s.bearer);
    await s.pending;s.pending=null;
    if(sharing!==s)return;
    gpsMessage('Sharing location for '+s.reference+' — last update '+new Date().toLocaleTimeString()+'. Keep this page open. Stop sharing at any time.');
@@ -47,7 +47,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!token||busy||sharing||document.hidden)return;
   if(!navigator.geolocation||!globalThis.isSecureContext){gpsMessage('Location is not available on this browser.');return;}
   if(!confirm('Share your current location with authorized C&A owners for this delivery only? Sharing stops when this page is hidden, proof is submitted, you sign out, or the session expires. You can stop at any time.'))return;
-  sharing={deliveryId:job.deliveryId,reference:job.reference,bearer:token,id:crypto.randomUUID(),pending:null};
+  // The second choice is optional; cancelling it keeps the owner's coordinate list only.
+  const mapConsented=job.canMapGps===true&&confirm('Optional Google Maps display: allow C&A owners to display this delivery location on Google Maps? Google may receive location-related map viewport and usage information. Only numbered pins are shown in the map; no customer details or account credentials are sent to the map. Select Cancel to share with the private coordinate list only.');
+  sharing={mapConsented,deliveryId:job.deliveryId,reference:job.reference,bearer:token,id:crypto.randomUUID(),pending:null};
   gpsMessage('Requesting location permission…');sendLocation(sharing,'start');
  }
  function clear(message=''){
