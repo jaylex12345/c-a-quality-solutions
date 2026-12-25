@@ -16,12 +16,19 @@ exports.handler=async event=>{
  try{
   if(!event.body||event.body.length>2000)return json(400,{error:'Invalid request'});
   let b;try{b=JSON.parse(event.body);}catch{return json(400,{error:'Invalid request'});}
-  if(!b||!['list','assign','pod_contactless','pod_review','pod_verify','pod_reject'].includes(b.action))return json(400,{error:'Invalid action'});
+  if(!b||!['list','assign','pod_contactless','pod_review','pod_verify','pod_reject','gps_list'].includes(b.action))return json(400,{error:'Invalid action'});
   if(b.action==='assign'&&(!uuid(b.bookingId)||!uuid(b.deliveryId)||!uuid(b.driverId)||b.confirmed!==true))return json(400,{error:'Select and confirm a driver and delivery.'});
   let u;try{u=await request('/auth/v1/user','GET',undefined,token);}catch{return json(401,{error:'Invalid or expired owner session.'});}
   if(!uuid(u.id)||!u.email_confirmed_at||!owners.has(String(u.email||'').toLowerCase()))return json(403,{error:'Owner authorization required'});
   const admins=await request('/rest/v1/admin_users?select=id,email,role,status&id=eq.'+u.id+'&limit=2');
   if(admins.length!==1||admins[0].id!==u.id||admins[0].role!=='super_admin'||String(admins[0].status).toLowerCase()!=='active'||String(admins[0].email).toLowerCase()!==String(u.email).toLowerCase())return json(403,{error:'Active owner authorization required'});
+  if(b.action==='gps_list'){
+   if(process.env.GPS_ENABLED!=='true')return json(503,{error:'Live location sharing unavailable'});
+   const rows=await request('/rest/v1/rpc/caq_gps_owner','POST',{p_actor:u.id});
+   if(rows===null)return json(403,{error:'Owner authorization required'});
+   if(!Array.isArray(rows))throw Error('Unexpected location response');
+   return json(200,{rows});
+  }
   if(b.action.startsWith('pod_')){
    if(process.env.POD_ENABLED!=='true')return json(503,{error:'Proof review unavailable'});
    const action=b.action.slice(4);

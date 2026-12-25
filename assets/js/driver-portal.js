@@ -14,8 +14,44 @@ document.addEventListener('DOMContentLoaded',()=>{
   const r=await fetch('/.netlify/functions/driver-portal',{method:'POST',headers:{'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},cache:'no-store',credentials:'omit',body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
   const data=await r.json();if(!r.ok)throw Error(data.error||'Driver portal request failed');return data;
  }
+ let sharing=null,gpsTimer;
+ const gpsMessage=message=>{$('gps-status').textContent=message;$('gps-stop').hidden=!sharing;};
+ async function remoteStop(s){
+  try{
+   const response=await fetch('/.netlify/functions/driver-portal',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.bearer},body:JSON.stringify({action:'gps',mode:'stop',deliveryId:s.deliveryId,sessionId:s.id}),cache:'no-store',keepalive:true,credentials:'omit'});
+   return response.ok;
+  }catch{return false;}
+ }
+ function stopGps(message='Location sharing stopped.'){
+  const s=sharing;sharing=null;clearTimeout(gpsTimer);gpsMessage(message);
+  if(s){
+   // Stop immediately and once more after any in-flight start has settled.
+   remoteStop(s);if(s.pending)s.pending.finally(()=>remoteStop(s)).catch(()=>{});
+  }
+ }
+ function locate(){return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:0,timeout:12000}));}
+ async function sendLocation(s,mode){
+  if(sharing!==s||!token||document.hidden){if(sharing===s)stopGps('Sharing stopped because the page is not active.');return;}
+  try{
+   const pos=await locate();if(sharing!==s||document.hidden||!token)return;
+   if(Date.now()-pos.timestamp>20000)throw Error('Position is stale.');
+   const c=pos.coords;
+   s.pending=call({action:'gps',mode,deliveryId:s.deliveryId,sessionId:s.id,lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,consented:mode==='start'},s.bearer);
+   await s.pending;s.pending=null;
+   if(sharing!==s)return;
+   gpsMessage('Sharing location for '+s.reference+' — last update '+new Date().toLocaleTimeString()+'. Keep this page open. Stop sharing at any time.');
+   gpsTimer=setTimeout(()=>sendLocation(s,'update'),30000);
+  }catch(e){if(sharing===s)stopGps('Location sharing stopped: '+(e.code?'location permission or position unavailable.':e.message));}
+ }
+ function startGps(job){
+  if(!token||busy||sharing||document.hidden)return;
+  if(!navigator.geolocation||!globalThis.isSecureContext){gpsMessage('Location is not available on this browser.');return;}
+  if(!confirm('Share your current location with authorized C&A owners for this delivery only? Sharing stops when this page is hidden, proof is submitted, you sign out, or the session expires. You can stop at any time.'))return;
+  sharing={deliveryId:job.deliveryId,reference:job.reference,bearer:token,id:crypto.randomUUID(),pending:null};
+  gpsMessage('Requesting location permission…');sendLocation(sharing,'start');
+ }
  function clear(message=''){
-  sequence++;busy=false;token=null;expiry=null;clearTimeout(timer);$('jobs').replaceChildren();$('status').textContent='';$('dashboard').hidden=true;$('login').hidden=false;$('email').value='';$('login-message').textContent=message;
+  stopGps();sequence++;busy=false;token=null;expiry=null;clearTimeout(timer);$('jobs').replaceChildren();$('status').textContent='';$('dashboard').hidden=true;$('login').hidden=false;$('email').value='';$('login-message').textContent=message;
   for(const b of document.querySelectorAll('button'))b.disabled=false;
  }
  const make=(parent,tag,text)=>{const n=document.createElement(tag);n.textContent=text||'';parent.append(n);return n;};
@@ -57,6 +93,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const signature=signed?canvas.toDataURL('image/jpeg',.7).split(',')[1]:null;
     const image=await encodePhoto(photo.files[0]);if(stamp!==sequence||!token)return;
     if(signature&&signature.length>133336)throw Error('Signature image too large. Clear and sign again.');
+    if(sharing?.deliveryId===job.deliveryId)stopGps('Location sharing stopped for proof submission.');
     await call({action:'pod',deliveryId:job.deliveryId,recipient:recipient.value.trim(),photo:image,signature,confirmed:true},token);message='Proof submitted for owner review. Delivery is not yet verified.';
    }catch(e){message=e.message;}
    finally{if(stamp===sequence){busy=false;await load(message);}}
@@ -64,6 +101,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  function render(rows){
   $('jobs').replaceChildren();
+  if(sharing&&!rows.some(j=>j.deliveryId===sharing.deliveryId&&j.canShareGps))stopGps('Sharing stopped: delivery no longer eligible.');
   if(!rows.length){$('status').textContent='No deliveries assigned to you.';return;}
   $('status').textContent='Showing up to 100 assigned deliveries.';
   for(const job of rows){
@@ -82,6 +120,9 @@ document.addEventListener('DOMContentLoaded',()=>{
      catch(e){message=e.message;}
      finally{if(stamp===sequence){busy=false;await load(message);}}
     };a.append(btn);
+   }
+   if(job.canShareGps&&job.deliveryId){
+    const gpsBtn=make(a,'button','Start location sharing');gpsBtn.type='button';gpsBtn.onclick=()=>{if(sharing)gpsMessage('Stop the current sharing session before starting another.');else startGps(job);};
    }
    podForm(a,job);
    $('jobs').append(a);
@@ -102,9 +143,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   finally{if(stamp===sequence)b.disabled=false;}
  });
  $('refresh').addEventListener('click',load);
+ $('gps-stop').addEventListener('click',()=>stopGps());
  $('logout').addEventListener('click',async()=>{const previous=token;clear('Signed out on this device.');try{if(previous)await call({action:'logout'},previous);}catch{$('login-message').textContent='Private view cleared; server sign-out could not be confirmed.';}});
  window.addEventListener('pagehide',()=>clear());
  window.addEventListener('pageshow',e=>{if(e.persisted)clear();});
- document.addEventListener('visibilitychange',()=>{if(expiry&&Date.now()>=expiry)clear('Session view expired.');});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&sharing)stopGps('Location sharing stopped when the page was hidden.');if(expiry&&Date.now()>=expiry)clear('Session view expired.');});
  if(token)load();
 });

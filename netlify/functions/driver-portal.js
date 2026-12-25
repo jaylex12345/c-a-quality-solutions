@@ -40,6 +40,15 @@ exports.handler=async event=>{
   const next={'Assigned':'Picked Up','Picked Up':'In Transit','In Transit':'Out for Delivery'};
   const enabled=process.env.DRIVER_STATUS_ENABLED==='true';
   const pod=process.env.POD_ENABLED==='true';
+  const gps=process.env.GPS_ENABLED==='true';
+  if(b?.action==='gps'){
+   if(!gps&&b.mode!=='stop')return json(503,{error:'Location sharing unavailable'});
+   if(!uuid(b.deliveryId)||!uuid(b.sessionId)||!['start','update','stop'].includes(b.mode))return json(400,{error:'Invalid location request'});
+   const valid=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+   if(b.mode!=='stop'&&(!valid(b.lat,-90,90)||!valid(b.lon,-180,180)||!valid(b.accuracy,0,10000)||(b.mode==='start'&&b.consented!==true)))return json(400,{error:'Location permission and valid coordinates required'});
+   const ok=await request('/rest/v1/rpc/caq_gps_driver','POST',{p_actor:u.id,p_delivery:b.deliveryId,p_session:b.sessionId,p_action:b.mode,p_lat:b.mode==='stop'?null:b.lat,p_lon:b.mode==='stop'?null:b.lon,p_accuracy:b.mode==='stop'?null:b.accuracy});
+   return ok===true?json(200,{success:true}):json(409,{error:'Sharing session unavailable or expired. Check assignment before starting again.'});
+  }
   if(b?.action==='pod'){
    if(!pod)return json(503,{error:'Proof submission unavailable'});
    const recipient=typeof b.recipient==='string'?b.recipient.trim():'';
@@ -63,6 +72,6 @@ exports.handler=async event=>{
   // No contacts, proof, driver GPS, customer payment or invoice details. Addresses only for assigned, nonterminal jobs.
   const active=new Set(['Pending','Assigned','Dispatched','Picked Up','In Transit','Out for Delivery','Picked up','In transit','Out for delivery']);
   const statuses=new Set([...active,'Delivered','Completed','Cancelled','Canceled','Failed']);
-  return json(200,{rows:rows.filter(r=>r.driver_id===d.id).map(r=>({podState:pod?r.caq_pod_state:null,canSubmitPod:pod&&r.status==='Out for Delivery'&&r.booking_status==='Dispatched'&&r.assignment_status==='Assigned'&&!!r.caq_assigned_at&&!!r.caq_assigned_by&&!['Submitted','Verified'].includes(r.caq_pod_state),signatureRequired:pod&&(r.signature_required===true||!r.caq_contactless_by),next:enabled&&uuid(r.id)&&r.assignment_status==='Assigned'&&r.booking_status==='Dispatched'&&r.caq_assigned_at&&r.caq_assigned_by&&Object.hasOwn(next,r.status)?next[r.status]:null,deliveryId:(enabled||pod)&&uuid(r.id)?r.id:null,reference:String(r.tracking_number||'').slice(0,128),status:statuses.has(r.status)?r.status:'Contact dispatch',date:r.delivery_date||null,service:String(r.package_type||'Courier').slice(0,80),pickup:active.has(r.status)?String(r.pickup_address||'').slice(0,300):null,dropoff:active.has(r.status)?String(r.destination_address||r.delivery_address||'').slice(0,300):null}))});
+  return json(200,{rows:rows.filter(r=>r.driver_id===d.id).map(r=>({canShareGps:gps&&['Assigned','Picked Up','In Transit','Out for Delivery'].includes(r.status)&&r.booking_status==='Dispatched'&&r.assignment_status==='Assigned'&&!!r.caq_assigned_at&&!!r.caq_assigned_by&&!['Submitted','Verified'].includes(r.caq_pod_state),podState:pod?r.caq_pod_state:null,canSubmitPod:pod&&r.status==='Out for Delivery'&&r.booking_status==='Dispatched'&&r.assignment_status==='Assigned'&&!!r.caq_assigned_at&&!!r.caq_assigned_by&&!['Submitted','Verified'].includes(r.caq_pod_state),signatureRequired:pod&&(r.signature_required===true||!r.caq_contactless_by),next:enabled&&uuid(r.id)&&r.assignment_status==='Assigned'&&r.booking_status==='Dispatched'&&r.caq_assigned_at&&r.caq_assigned_by&&Object.hasOwn(next,r.status)?next[r.status]:null,deliveryId:(enabled||pod||gps)&&uuid(r.id)?r.id:null,reference:String(r.tracking_number||'').slice(0,128),status:statuses.has(r.status)?r.status:'Contact dispatch',date:r.delivery_date||null,service:String(r.package_type||'Courier').slice(0,80),pickup:active.has(r.status)?String(r.pickup_address||'').slice(0,300):null,dropoff:active.has(r.status)?String(r.destination_address||r.delivery_address||'').slice(0,300):null}))});
  }catch(e){console.error('Driver portal failed',e.name);return json(503,{error:'Driver portal unavailable. Contact the administrator.'});}
 };
